@@ -32,14 +32,6 @@ sites:
     connectTimeout: 10
     requestTimeout: 15
     maxRetries: 1
-  # Sementara, untuk menguji jalur kabar. Dihapus setelah uji selesai.
-  - name: Uji jalur kabar
-    slug: uji-jalur
-    url: https://raw.githubusercontent.com/gmedia/sakala-status/uji-alert/ada.txt
-    expectedStatusCodes: [200]
-    connectTimeout: 10
-    requestTimeout: 15
-    maxRetries: 1
   # Proyek kenari belum ada. Langkah mengaktifkannya ada di README,
   # bagian "Proyek kenari".
   # - name: Proyek di Sakala
@@ -136,6 +128,7 @@ i18n:
   errorText: >-
     GitHub membatasi jumlah permintaan per jaringan. Coba lagi dalam satu jam,
     atau buka <a href="https://github.com/gmedia/sakala-status/issues?q=label%3Astatus">catatan insiden di GitHub</a>.
+  errorReload: Muat ulang halaman ini. Kalau masih gagal, coba lagi beberapa menit lagi. (Kode $STATUS)
   errorHome: Ke halaman status
   pastScheduledMaintenance: Riwayat pemeliharaan
   scheduledMaintenance: Pemeliharaan terjadwal
