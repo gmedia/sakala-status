@@ -2,7 +2,7 @@
 
 Pemantau dari luar dan halaman status publik untuk [Sakala](https://sakala.dev). Pemeriksaannya berjalan di GitHub Actions dan halamannya di GitHub Pages, jadi keduanya tetap hidup saat server Sakala mati.
 
-- Halaman status: https://gmedia.github.io/sakala-status/ (nanti pindah ke `status.sakala.dev`)
+- Halaman status: https://status.sakala.dev
 - Catatan insiden: [issue berlabel `status`](https://github.com/gmedia/sakala-status/issues?q=label%3Astatus)
 - Kontak: [info@sakala.dev](mailto:info@sakala.dev)
 
