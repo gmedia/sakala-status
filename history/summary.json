@@ -10,11 +10,11 @@
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "100.00%",
-    "time": 1177,
-    "timeDay": 1177,
-    "timeWeek": 1177,
-    "timeMonth": 1177,
-    "timeYear": 1177,
+    "time": 1109,
+    "timeDay": 1109,
+    "timeWeek": 1109,
+    "timeMonth": 1109,
+    "timeYear": 1109,
     "dailyMinutesDown": {}
   },
   {
@@ -28,11 +28,11 @@
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "100.00%",
-    "time": 1236,
-    "timeDay": 1236,
-    "timeWeek": 1236,
-    "timeMonth": 1236,
-    "timeYear": 1236,
+    "time": 1151,
+    "timeDay": 1151,
+    "timeWeek": 1151,
+    "timeMonth": 1151,
+    "timeYear": 1151,
     "dailyMinutesDown": {}
   },
   {
@@ -46,31 +46,11 @@
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "100.00%",
-    "time": 881,
-    "timeDay": 881,
-    "timeWeek": 881,
-    "timeMonth": 881,
-    "timeYear": 881,
+    "time": 951,
+    "timeDay": 951,
+    "timeWeek": 951,
+    "timeMonth": 951,
+    "timeYear": 951,
     "dailyMinutesDown": {}
-  },
-  {
-    "name": "Uji jalur kabar",
-    "url": "https://raw.githubusercontent.com/gmedia/sakala-status/uji-alert/ada.txt",
-    "icon": "https://icons.duckduckgo.com/ip3/raw.githubusercontent.com.ico",
-    "slug": "uji-jalur",
-    "status": "up",
-    "uptime": "14.16%",
-    "uptimeDay": "14.16%",
-    "uptimeWeek": "14.16%",
-    "uptimeMonth": "14.16%",
-    "uptimeYear": "14.16%",
-    "time": 207,
-    "timeDay": 207,
-    "timeWeek": 207,
-    "timeMonth": 207,
-    "timeYear": 207,
-    "dailyMinutesDown": {
-      "2026-12-23": 2
-    }
   }
 ]
