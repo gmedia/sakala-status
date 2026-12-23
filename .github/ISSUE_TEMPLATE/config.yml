@@ -1,0 +1,8 @@
+# Jangan membuat formulir issue dengan "labels: status" atau
+# "labels: maintenance". Label dari formulir ikut terpasang untuk siapa pun,
+# sehingga orang luar bisa memasang pengumuman di halaman status.
+blank_issues_enabled: false
+contact_links:
+  - name: Laporkan kendala layanan
+    url: https://sakala.dev
+    about: Tulis ke info@sakala.dev. Repository ini hanya untuk catatan insiden dari pengelola.

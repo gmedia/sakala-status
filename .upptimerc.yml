@@ -1,0 +1,145 @@
+# Konfigurasi Upptime. Dokumentasi: https://upptime.js.org/docs/configuration
+# Workflow di repository ini ditulis tangan, jadi bagian workflowSchedule
+# tidak berlaku. Jadwal diatur di .github/workflows/.
+owner: gmedia
+repo: sakala-status
+user-agent: sakala-status
+
+# Batas waktu dibuat pendek. Dengan nilai bawaan Upptime, satu alamat yang
+# tidak menjawab bisa menahan pemeriksaan lebih dari lima menit.
+# Upptime mencoba tiga kali sebelum menyatakan sebuah alamat mati.
+sites:
+  - name: Situs Sakala
+    slug: situs
+    url: https://sakala.dev
+    method: HEAD
+    expectedStatusCodes: [200]
+    connectTimeout: 10
+    requestTimeout: 15
+    maxRetries: 1
+  - name: Console
+    slug: console
+    url: https://app.sakala.dev
+    method: HEAD
+    expectedStatusCodes: [200]
+    connectTimeout: 10
+    requestTimeout: 15
+    maxRetries: 1
+  - name: API
+    slug: api
+    url: https://api.sakala.dev/up
+    expectedStatusCodes: [200]
+    connectTimeout: 10
+    requestTimeout: 15
+    maxRetries: 1
+  # Proyek kenari belum ada. Langkah mengaktifkannya ada di README,
+  # bagian "Proyek kenari".
+  # - name: Proyek di Sakala
+  #   slug: proyek
+  #   url: https://status-canary.sakala.app
+  #   method: HEAD
+  #   expectedStatusCodes: [200]
+  #   connectTimeout: 10
+  #   requestTimeout: 15
+  #   maxRetries: 1
+
+# GITHUB_TOKEN tidak punya izin untuk hal-hal ini, dan riwayat gangguan
+# singkat sengaja tidak dihapus.
+skipDescriptionUpdate: true
+skipTopicsUpdate: true
+skipHomepageUpdate: true
+skipDeleteIssues: true
+
+commitMessages:
+  commitAuthorName: github-actions[bot]
+  commitAuthorEmail: 41898282+github-actions[bot]@users.noreply.github.com
+
+graphBackgroundColor: "rgba(15, 118, 110, 0.15)"
+graphBorderColor: "#0f766e"
+
+status-website:
+  # Setelah DNS status.sakala.dev ada: hapus baseUrl, lalu aktifkan cname.
+  # Urutannya ada di README, bagian "Memasang status.sakala.dev".
+  baseUrl: /sakala-status
+  # cname: status.sakala.dev
+  name: Status Sakala
+  logoUrl: logo.svg
+  faviconSvg: favicon.svg
+  favicon: favicon.svg
+  themeUrl: sakala.css
+  productionCacheTime: 300000
+  metaTags:
+    - name: description
+      content: Status layanan dan riwayat gangguan Sakala.
+  introTitle: Status layanan Sakala
+  introMessage: >-
+    Halaman ini berjalan di GitHub, terpisah dari server Sakala. Layanan
+    diperiksa otomatis dengan jadwal tiap 5 menit, tetapi GitHub kadang
+    menundanya. Saat ada gangguan, perkembangannya ditulis di
+    [catatan insiden](https://github.com/gmedia/sakala-status/issues?q=label%3Astatus).
+  navbar:
+    - title: Sakala
+      href: https://sakala.dev
+    - title: Insiden
+      href: https://github.com/gmedia/sakala-status/issues?q=label%3Astatus
+
+i18n:
+  locale: id-ID
+  activeIncidents: Gangguan yang sedang berlangsung
+  allSystemsOperational: Tidak ada gangguan yang tercatat
+  incidentsUnavailable: >-
+    Daftar gangguan sedang tidak bisa dimuat. Lihat langsung di
+    <a href="https://github.com/gmedia/sakala-status/issues?q=label%3Astatus">GitHub</a>.
+  statusUnavailable: Status layanan sedang tidak bisa dimuat. Coba lagi beberapa menit lagi.
+  incidentReport: "Laporan insiden #$NUMBER →"
+  activeIncidentSummary: Mulai $DATE, $POSTS catatan
+  incidentTitle: Insiden $NUMBER
+  incidentDetails: Detail insiden
+  incidentFixed: Selesai
+  incidentOngoing: Berlangsung
+  incidentOpenedAt: Mulai
+  incidentClosedAt: Selesai
+  incidentViewOnGitHub: Lihat dan ikuti di GitHub
+  incidentCommentSummary: Ditulis $DATE oleh $AUTHOR
+  incidentBack: ← Kembali ke halaman status
+  pastIncidents: Riwayat gangguan
+  pastIncidentsResolved: Selesai dalam $MINUTES menit, $POSTS catatan
+  liveStatus: Layanan
+  overallUptime: "Tersedia: $UPTIME"
+  overallUptimeTitle: Ketersediaan sejak dipantau
+  averageResponseTime: "Rata-rata waktu respons: $TIME ms"
+  averageResponseTimeTitle: Rata-rata waktu respons dari GitHub
+  sevelDayResponseTime: Waktu respons 7 hari terakhir
+  responseTimeMs: Waktu respons (ms)
+  up: Normal
+  down: Tidak bisa diakses
+  degraded: Melambat
+  ms: " ms"
+  loading: Memuat
+  footer: >-
+    Sakala dikelola GMEDIA - PT Media Sarana Data. Ada kendala yang belum
+    tercatat di sini? Tulis ke [info@sakala.dev](mailto:info@sakala.dev).
+    <br>English: this page shows the live status and incident history of Sakala.
+    For help, email [info@sakala.dev](mailto:info@sakala.dev).
+    <br>[Kode sumber]($REPO), dibuat dengan [Upptime](https://upptime.js.org).
+  errorTitle: Halaman tidak bisa dimuat
+  errorIntro: Data insiden gagal diambil dari GitHub, atau insidennya tidak ada.
+  errorText: >-
+    GitHub membatasi jumlah permintaan per jaringan. Coba lagi dalam satu jam,
+    atau buka <a href="https://github.com/gmedia/sakala-status/issues?q=label%3Astatus">catatan insiden di GitHub</a>.
+  errorHome: Ke halaman status
+  pastScheduledMaintenance: Riwayat pemeliharaan
+  scheduledMaintenance: Pemeliharaan terjadwal
+  scheduledMaintenanceSummaryStarted: Mulai $DATE, selama $DURATION menit
+  scheduledMaintenanceSummaryStarts: Akan mulai $DATE, selama $DURATION menit
+  startedAt: Mulai
+  startsAt: Akan mulai
+  duration: Durasi
+  durationMin: $DURATION menit
+  incidentCompleted: Selesai
+  incidentScheduled: Terjadwal
+  duration24H: 24 jam
+  duration7D: 7 hari
+  duration30D: 30 hari
+  duration1Y: 1 tahun
+  durationAll: Semua

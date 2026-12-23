@@ -1,0 +1,39 @@
+name: Data
+
+on:
+  schedule:
+    # Empat kali sehari: catat waktu respons dan hitung ulang ketersediaan.
+    # Commit rutin ini juga menjaga repository tetap aktif. GitHub mematikan
+    # jadwal di repository publik yang 60 hari tanpa aktivitas.
+    - cron: "24 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  catat:
+    name: Catat waktu respons
+    if: github.repository == 'gmedia/sakala-status' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: tulis-data
+    permissions:
+      contents: write # menyimpan history/
+      issues: write # status juga bisa berubah saat pencatatan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Upptime melakukan git push sendiri.
+          persist-credentials: true
+      - uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5
+        with:
+          command: response-time
+        env:
+          GH_PAT: ${{ github.token }}
+      - uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5
+        with:
+          command: summary
+        env:
+          GH_PAT: ${{ github.token }}

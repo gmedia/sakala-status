@@ -1,0 +1,62 @@
+name: Halaman
+
+# Isi status dibaca browser langsung dari repository, jadi halaman hanya perlu
+# dibangun ulang kalau konfigurasi atau tampilannya berubah.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .upptimerc.yml
+      - halaman/**
+      - .github/workflows/halaman.yml
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  bangun:
+    name: Bangun halaman
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ambil kode halaman Upptime
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: upptime/status-page
+          ref: 7a5549f935bf73be827fe42b9bfe3bd61101ebbb # main, 2026-10-28
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Bangun
+        run: halaman/bangun.sh site
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/__sapper__/export
+
+  terbitkan:
+    name: Terbitkan
+    needs: bangun
+    if: github.event_name != 'pull_request' && github.repository == 'gmedia/sakala-status' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+    permissions:
+      pages: write
+      id-token: write # bukti asal artefak untuk GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

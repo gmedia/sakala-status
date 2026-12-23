@@ -1,0 +1,582 @@
+diff --git a/src/components/ActiveIncidents.svelte b/src/components/ActiveIncidents.svelte
+index d612835..dfc1685 100644
+--- a/src/components/ActiveIncidents.svelte
++++ b/src/components/ActiveIncidents.svelte
+@@ -2,9 +2,11 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { judulInsiden } from "../utils/sakala";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   let loading = true;
++  let gagal = false;
+   const octokit = createOctokit();
+   const owner = config.owner;
+   const repo = config.repo;
+@@ -33,13 +35,16 @@
+         return incident;
+       });
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
++      gagal = true;
+     }
+     loading = false;
+   });
+ </script>
+ 
+-{#if !incidents.length && !loading}
++{#if gagal}
++  <article class="degraded">{@html config.i18n.incidentsUnavailable}</article>
++{:else if !incidents.length && !loading}
+   <article class="up">✅ &nbsp; {config.i18n.allSystemsOperational}</article>
+ {/if}
+ 
+@@ -54,7 +59,7 @@
+       >
+         <div class="f">
+           <div>
+-            <h4>{incident.title.replace("🛑", "").replace("⚠️", "").trim()}</h4>
++            <h4>{judulInsiden(incident.title)}</h4>
+             <div>
+               {config.i18n.activeIncidentSummary
+                 .replace(/\$DATE/g, new Date(incident.created_at).toLocaleString(config.i18n.locale))
+diff --git a/src/components/ActiveScheduled.svelte b/src/components/ActiveScheduled.svelte
+index 7469c47..e6ceec5 100644
+--- a/src/components/ActiveScheduled.svelte
++++ b/src/components/ActiveScheduled.svelte
+@@ -2,7 +2,8 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { judulInsiden } from "../utils/sakala";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   let loading = true;
+   const octokit = createOctokit();
+@@ -44,7 +45,7 @@
+         return incident;
+       });
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     loading = false;
+   });
+@@ -59,7 +60,7 @@
+       <article class="degraded degraded-active link">
+         <div class="f">
+           <div>
+-            <h4>{incident.title.replace("🛑", "").replace("⚠️", "").trim()}</h4>
++            <h4>{judulInsiden(incident.title)}</h4>
+             {#if incident.metadata.start && incident.metadata.end}
+               <div>
+                 {(new Date(incident.metadata.start).getTime() < new Date().getTime()
+diff --git a/src/components/Graph.svelte b/src/components/Graph.svelte
+index d67f134..7c004d4 100644
+--- a/src/components/Graph.svelte
++++ b/src/components/Graph.svelte
+@@ -3,7 +3,7 @@
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+   import Line from "svelte-chartjs/src/Line.svelte";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   export let slug;
+   let loading = true;
+@@ -28,7 +28,7 @@
+         )
+       ).data.reverse();
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     commits = commits.map((commit, index) => {
+       commit.showHeading =
+diff --git a/src/components/History.svelte b/src/components/History.svelte
+index f33e0ca..8ccbbc4 100644
+--- a/src/components/History.svelte
++++ b/src/components/History.svelte
+@@ -2,7 +2,8 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { judulInsiden } from "../utils/sakala";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   export let slug;
+   let loading = true;
+@@ -27,7 +28,7 @@
+         )
+       ).data;
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     incidents = incidents.map((incident, index) => {
+       incident.showHeading =
+@@ -58,7 +59,7 @@
+       <article class="down link {incident.title.includes('degraded') ? 'degraded' : ''}">
+         <div class="f">
+           <div>
+-            <h4>{incident.title.replace('🛑', '').replace('⚠️', '').trim()}</h4>
++            <h4>{judulInsiden(incident.title)}</h4>
+             <div>
+               {@html config.i18n.pastIncidentsResolved
+                 .replace(
+diff --git a/src/components/Incident.svelte b/src/components/Incident.svelte
+index dc716b2..71a2d8f 100644
+--- a/src/components/Incident.svelte
++++ b/src/components/Incident.svelte
+@@ -3,6 +3,7 @@
+   import { onMount } from "svelte";
+   import snarkdown from "snarkdown";
+   import config from "../data/config.json";
++  import { insidenResmi, isiKomentar, judulInsiden } from "../utils/sakala";
+   import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
+ 
+   export let number;
+@@ -30,8 +31,9 @@
+           })
+         )
+       ).data;
++      if (!insidenResmi(incident)) throw new Error("Bukan issue insiden");
+       incident.metadata = {};
+-      if (incident.body.includes("<!--")) {
++      if ((incident.body || "").includes("<!--")) {
+         const summary = incident.body.split("<!--")[1].split("-->")[0];
+         const lines = summary
+           .split("\n")
+@@ -42,9 +44,14 @@
+         });
+       }
+     } catch (error) {
+-      handleError(error);
++      return handleError(error);
+     }
+     loadingIncident = false;
++    // Issue yang tidak dikunci bisa dikomentari siapa saja.
++    if (!incident.locked) {
++      loading = false;
++      return;
++    }
+     try {
+       comments = (
+         await cachedResponse(`issue-comments-${owner}-${repo}-${number}`, () =>
+@@ -70,7 +77,7 @@
+   {#if loadingIncident}
+     {config.i18n.incidentDetails}
+   {:else}
+-    {incident.title}
++    {judulInsiden(incident.title)}
+     <span class={`tag ${incident.state}`}>
+       {incident.state === "closed"
+         ? incident.metadata.start
+@@ -128,7 +135,7 @@
+     {#each comments as comment}
+       <article>
+         <p>
+-          {@html md(comment.body)}
++          {@html md(isiKomentar(comment.body))}
+         </p>
+         <div>
+           {@html config.i18n.incidentCommentSummary
+diff --git a/src/components/Incidents.svelte b/src/components/Incidents.svelte
+index 08d537b..9bafa6b 100644
+--- a/src/components/Incidents.svelte
++++ b/src/components/Incidents.svelte
+@@ -2,7 +2,8 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { judulInsiden } from "../utils/sakala";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   let loading = true;
+   const octokit = createOctokit();
+@@ -26,7 +27,7 @@
+         )
+       ).data;
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     incidents = incidents.map((incident, index) => {
+       incident.showHeading =
+@@ -57,7 +58,7 @@
+       <article class="down link {incident.title.includes('degraded') ? 'degraded' : ''}">
+         <div class="f">
+           <div>
+-            <h4>{incident.title.replace('🛑', '').replace('⚠️', '').trim()}</h4>
++            <h4>{judulInsiden(incident.title)}</h4>
+             <div>
+               {@html config.i18n.pastIncidentsResolved
+                 .replace(
+diff --git a/src/components/LiveStatus.svelte b/src/components/LiveStatus.svelte
+index 16eec5d..78f847c 100644
+--- a/src/components/LiveStatus.svelte
++++ b/src/components/LiveStatus.svelte
+@@ -2,29 +2,30 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { createOctokit, handleError } from "../utils/createOctokit";
++  import { createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   let loading = true;
+   const octokit = createOctokit();
+   const owner = config.owner;
+   const repo = config.repo;
+   let sites = [];
++  let gagal = false;
+ 
+   let { apiBaseUrl, userContentBaseUrl } = config["status-website"] || {};
+   if (!apiBaseUrl) apiBaseUrl = "https://api.github.com";
+   if (!userContentBaseUrl) userContentBaseUrl = "https://raw.githubusercontent.com";
+ 
+-  const graphsBaseUrl = `${userContentBaseUrl}/${owner}/${repo}/master/graphs`;
+   let form = null;
+ 
+   let selected = "week";
+ 
+   onMount(async () => {
+     try {
+-      const res = await fetch(`${userContentBaseUrl}/${owner}/${repo}/master/history/summary.json`);
++      const res = await fetch(`${userContentBaseUrl}/${owner}/${repo}/main/history/summary.json`);
+       sites = await res.json();
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
++      gagal = true;
+     }
+     loading = false;
+     if (form) form.classList.remove("changed");
+@@ -96,24 +97,15 @@
+ <section class="live-status">
+   {#if loading}
+     <Loading />
++  {:else if gagal}
++    <article class="degraded">{config.i18n.statusUnavailable}</article>
+   {:else if sites.length}
+     {#each sites as site}
+       <article
+-        class={`${site.status} link graph`}
+-        style="--background: url('{`${graphsBaseUrl}/${site.slug}/response-time${
+-          selected === "day"
+-            ? "-day"
+-            : selected === "week"
+-            ? "-week"
+-            : selected === "month"
+-            ? "-month"
+-            : selected === "year"
+-            ? "-year"
+-            : ""
+-        }.png`}')"
++        class={`${site.status} link`}
+         ><h4>
+-          <img class="icon" alt="" src={site.icon} />
+           <a href={`${config.path}/history/${site.slug}`}>{site.name}</a>
++          <span class={`tag ${site.status}`}>{config.i18n[site.status]}</span>
+         </h4>
+         <div>
+           {@html config.i18n.overallUptime.split("$UPTIME")[0]}
+@@ -153,18 +145,6 @@
+ </section>
+ 
+ <style>
+-  article.graph {
+-    background-image: var(--background);
+-    background-size: contain;
+-    background-repeat: no-repeat;
+-    background-position: center right;
+-  }
+-  .icon {
+-    height: 1rem;
+-    margin-right: 0.33rem;
+-    vertical-align: middle;
+-    transform: scale(1.1) translateY(-0.1rem);
+-  }
+   a {
+     text-decoration: none;
+   }
+diff --git a/src/components/Scheduled.svelte b/src/components/Scheduled.svelte
+index 10bcb2e..ecd9679 100644
+--- a/src/components/Scheduled.svelte
++++ b/src/components/Scheduled.svelte
+@@ -2,7 +2,8 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
++  import { judulInsiden } from "../utils/sakala";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
+ 
+   let loading = true;
+   const octokit = createOctokit();
+@@ -26,7 +27,7 @@
+         )
+       ).data;
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     incidents = incidents.map((incident, index) => {
+       incident.showHeading =
+@@ -51,8 +52,8 @@
+       <article class="link degraded">
+         <div class="f">
+           <div>
+-            <h4>{incident.title.replace("🛑", "").replace("⚠️", "").trim()}</h4>
+-            <div>Completed</div>
++            <h4>{judulInsiden(incident.title)}</h4>
++            <div>{config.i18n.incidentCompleted}</div>
+           </div>
+           <div class="f r">
+             <a href={`${config.path}/incident/${incident.number}`}>
+diff --git a/src/components/Summary.svelte b/src/components/Summary.svelte
+index 97ee5bc..9a8aac8 100644
+--- a/src/components/Summary.svelte
++++ b/src/components/Summary.svelte
+@@ -2,7 +2,7 @@
+   import Loading from "../components/Loading.svelte";
+   import { onMount } from "svelte";
+   import config from "../data/config.json";
+-  import { handleError } from "../utils/createOctokit";
++  import { catatGagal } from "../utils/createOctokit";
+ 
+   export let slug;
+   let loading = true;
+@@ -17,10 +17,10 @@
+ 
+   onMount(async () => {
+     try {
+-      const res = await fetch(`${userContentBaseUrl}/${owner}/${repo}/master/history/summary.json`);
++      const res = await fetch(`${userContentBaseUrl}/${owner}/${repo}/main/history/summary.json`);
+       summary = (await res.json()).find((item) => item.slug === slug);
+     } catch (error) {
+-      handleError(error);
++      catatGagal(error);
+     }
+     loading = false;
+   });
+@@ -39,7 +39,7 @@
+     <h1>
+       <a class="no-underline" href={summary.url.startsWith('$') ? '#' : summary.url}>{summary.name}</a>
+       <span class={`tag ${summary.status}`}>
+-        {summary.status === 'up' ? config.i18n.up : config.i18n.down}
++        {config.i18n[summary.status]}
+       </span>
+     </h1>
+     <dl>
+diff --git a/src/routes/error.svelte b/src/routes/error.svelte
+index 942de84..0ba3862 100644
+--- a/src/routes/error.svelte
++++ b/src/routes/error.svelte
+@@ -10,7 +10,7 @@
+ 
+ <p class="lead">{config.i18n.errorIntro}</p>
+ 
+-<p>{config.i18n.errorText}</p>
++<p>{@html config.i18n.errorText}</p>
+ 
+ <a href={config.path} class="error-button">{config.i18n.errorHome}</a>
+ 
+diff --git a/src/routes/rate-limit-exceeded.svelte b/src/routes/rate-limit-exceeded.svelte
+deleted file mode 100644
+index 63c858b..0000000
+--- a/src/routes/rate-limit-exceeded.svelte
++++ /dev/null
+@@ -1,88 +0,0 @@
+-<script>
+-  import { onMount } from "svelte";
+-  import { goto } from "@sapper/app";
+-  import config from "../data/config.json";
+-
+-  let token = "";
+-  let localStorageToken = false;
+-  const save = () => {
+-    if (typeof window !== "undefined" && "localStorage" in window)
+-      window.localStorage.setItem("personal-access-token", token);
+-    goto(config.path);
+-  };
+-  const remove = () => {
+-    token = "";
+-    localStorageToken = false;
+-    if (typeof window !== "undefined" && "localStorage" in window)
+-      window.localStorage.removeItem("personal-access-token");
+-  };
+-  onMount(() => {
+-    if (
+-      typeof window !== "undefined" &&
+-      "localStorage" in window &&
+-      localStorage.getItem("personal-access-token")
+-    )
+-      localStorageToken = true;
+-  });
+-</script>
+-
+-<svelte:head>
+-  <title>{config.i18n.rateLimitExceededTitle}</title>
+-</svelte:head>
+-
+-<h1>{config.i18n.rateLimitExceededTitle}</h1>
+-
+-<p class="lead">{config.i18n.rateLimitExceededIntro}</p>
+-
+-<h2>{config.i18n.rateLimitExceededWhatDoesErrorMean}</h2>
+-
+-<p>{config.i18n.rateLimitExceededErrorMeaning}</p>
+-
+-<h2>{config.i18n.rateLimitExceededErrorHowCanFix}</h2>
+-
+-<p>
+-  {config.i18n.rateLimitExceededErrorFix}
+-  <a
+-    href="https://docs.github.com/en/free-pro-team@latest/github/authenticating-to-github/creating-a-personal-access-token"
+-    target="_blank">{config.i18n.rateLimitExceededGeneratePAT}</a
+-  >
+-</p>
+-
+-{#if localStorageToken}
+-  <p>{config.i18n.rateLimitExceededHasSet}</p>
+-  <button on:click={remove}>{config.i18n.rateLimitExceededRemoveToken}</button>
+-{:else}
+-  <form on:submit|preventDefault={save}>
+-    <label>
+-      <span>{config.i18n.rateLimitExceededGitHubPAT}</span>
+-      <input
+-        type="text"
+-        bind:value={token}
+-        placeholder={config.i18n.rateLimitExceededCopyPastePAT}
+-      />
+-    </label>
+-    <button class="submit-button" type="submit">{config.i18n.rateLimitExceededSaveToken}</button>
+-  </form>
+-{/if}
+-
+-<style>
+-  p.lead {
+-    font-size: 110%;
+-  }
+-  label span {
+-    display: block;
+-    font-weight: bold;
+-    margin-bottom: 0.5rem;
+-  }
+-  input,
+-  button {
+-    font: inherit;
+-    padding: 0.5rem 1rem;
+-    border: 0.1rem solid rgba(0, 0, 0, 0.25);
+-    border-radius: 0.2rem;
+-  }
+-  input {
+-    width: 15rem;
+-    max-width: 100%;
+-  }
+-</style>
+diff --git a/src/utils/createOctokit.js b/src/utils/createOctokit.js
+index 441d4f6..c7ab014 100644
+--- a/src/utils/createOctokit.js
++++ b/src/utils/createOctokit.js
+@@ -7,32 +7,14 @@ if (!userContentBaseUrl) userContentBaseUrl = "https://raw.githubusercontent.com
+ 
+ const userAgent = config.userAgent;
+ 
+-export const createOctokit = () => {
+-  let token = "";
+-  if (
+-    typeof window !== "undefined" &&
+-    "localStorage" in window &&
+-    localStorage.getItem("personal-access-token")
+-  )
+-    token = localStorage.getItem("personal-access-token");
++export const createOctokit = () => new Octokit({ baseUrl: apiBaseUrl, userAgent });
+ 
+-  const baseUrl = apiBaseUrl;
+-  return new Octokit({
+-    baseUrl,
+-    userAgent,
+-    auth: token || undefined,
+-  });
+-};
++/** Catat kegagalan tanpa memindahkan pengunjung dari halaman utama. */
++export const catatGagal = (error) => console.log(error.message);
+ 
+ export const handleError = (error) => {
+-  if (error.message === "Bad credentials") {
+-    window.location.href = config.path + "/error";
+-  } else if ((error.message || "").indexOf("rate limit exceeded") > -1) {
+-    window.location.href = config.path + "/rate-limit-exceeded";
+-  } else {
+-    window.location.href = config.path + "/error";
+-    console.log(error.message);
+-  }
++  catatGagal(error);
++  window.location.href = config.path + "/error";
+ };
+ 
+ /**
+@@ -62,6 +44,8 @@ export const cachedResponse = async (key, fn) => {
+     }
+   } catch (error) {}
+   const i = await fn();
+-  localStorage.setItem(key, JSON.stringify({ data: i, createdAt: new Date() }));
++  try {
++    localStorage.setItem(key, JSON.stringify({ data: i, createdAt: new Date() }));
++  } catch (error) {}
+   return i;
+ };
+diff --git a/src/utils/sakala.js b/src/utils/sakala.js
+new file mode 100644
+index 0000000..86eb621
+--- /dev/null
++++ b/src/utils/sakala.js
+@@ -0,0 +1,41 @@
++/**
++ * Judul issue dibuat Upptime dalam bahasa Inggris. Di halaman, tampilkan
++ * padanan Indonesianya. Judul yang ditulis maintainer dibiarkan apa adanya.
++ */
++export const judulInsiden = (title) =>
++  (title || "")
++    .replace("🛑", "")
++    .replace("⚠️", "")
++    .replace(/ is down$/, " tidak bisa diakses")
++    .replace(/ has degraded performance$/, " melambat")
++    .trim();
++
++/** Komentar penutup otomatis dari Upptime, contoh: "**Resolved:** X is back up in ... after 5 minutes." */
++const POLA_PULIH = /^\*\*Resolved:\*\* (.+) (?:is back up|performance has improved) in (\S+) after (.*)\.$/;
++
++const terjemahkanPulih = (_, nama, commit, durasi) => {
++  const lama = durasi
++    .replace(/days?/, "hari")
++    .replace(/hours?/, "jam")
++    .replace(/minutes?/, "menit");
++  return `**Selesai:** ${nama} pulih di ${commit}${lama ? ` setelah ${lama}` : ""}.`;
++};
++
++/**
++ * Siapkan komentar untuk snarkdown. Library itu meneruskan HTML mentah,
++ * jadi tag dimatikan lebih dulu.
++ */
++export const isiKomentar = (body) =>
++  (body || "")
++    .trim()
++    .replace(POLA_PULIH, terjemahkanPulih)
++    .replace(/&/g, "&amp;")
++    .replace(/</g, "&lt;");
++
++/**
++ * Repository ini publik, siapa pun bisa membuka issue dan berkomentar.
++ * Label hanya bisa dipasang pengelola, jadi issue tanpa label resmi tidak
++ * ditampilkan sebagai insiden.
++ */
++export const insidenResmi = (issue) =>
++  (issue.labels || []).some((label) => ["status", "maintenance"].includes(label.name));

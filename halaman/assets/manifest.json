@@ -1,0 +1,9 @@
+{
+  "background_color": "#fbfbfa",
+  "theme_color": "#0f766e",
+  "name": "Status Sakala",
+  "short_name": "Status Sakala",
+  "display": "browser",
+  "start_url": ".",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

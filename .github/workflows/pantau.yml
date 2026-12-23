@@ -1,0 +1,70 @@
+name: Pantau
+
+on:
+  schedule:
+    # Lima menit adalah jarak terpendek yang diizinkan GitHub. Menit awal jam
+    # dihindari karena antreannya paling padat.
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      uji_telegram:
+        description: Kirim satu pesan uji ke Telegram
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  periksa:
+    name: Periksa layanan
+    if: github.repository == 'gmedia/sakala-status' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Sama dengan data.yml, supaya dua job tidak menulis ke main bersamaan.
+    concurrency:
+      group: tulis-data
+    permissions:
+      contents: write # menyimpan perubahan status di history/
+      issues: write # membuka dan menutup catatan gangguan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Upptime melakukan git push sendiri.
+          persist-credentials: true
+      - uses: upptime/uptime-monitor@74f0683383384927e064d76a5f21f340d6af36fc # v1.46.5
+        with:
+          command: update
+        env:
+          GH_PAT: ${{ github.token }}
+
+  # Job terpisah, supaya token bot tidak pernah ada di mesin yang menjalankan
+  # kode pihak ketiga.
+  kabari:
+    name: Kabari Telegram
+    needs: periksa
+    if: "!cancelled() && github.repository == 'gmedia/sakala-status' && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: kabari-telegram
+    permissions:
+      contents: read
+      issues: write # menandai catatan yang kabarnya sudah terkirim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Job periksa boleh menulis ke main, tetapi GITHUB_TOKEN tidak bisa
+      # mengubah file workflow. Checksum ini menahan script yang diubah lewat
+      # jalur itu sebelum sempat membaca token bot.
+      - name: Cocokkan checksum script
+        run: echo "2cd4da199ece380c6fc812a495f224db16955c0625a4cf0d19d187ae71be8f81  alert/kirim_telegram.py" | sha256sum --check --strict
+      - name: Kirim kabar
+        run: python3 -I alert/kirim_telegram.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "-1005853642205"
+          TELEGRAM_TOPIC_ID: "6"
+          KIRIM_UJI: ${{ inputs.uji_telegram || false }}

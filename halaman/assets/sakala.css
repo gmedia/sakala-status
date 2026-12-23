@@ -1,0 +1,91 @@
+/* Warna mengikuti token di gmedia/sakala-landing (src/styles/global.css). */
+:root {
+  color-scheme: light;
+  --body-background-color: #fbfbfa;
+  --body-text-color: #1e1e1d;
+  --card-background-color: #ffffff;
+  --card-border-color: #e2e2de;
+  --nav-background-color: #ffffff;
+  --nav-border-bottom-color: #e2e2de;
+  --nav-current-border-bottom-color: #0f766e;
+  --down-border-left-color: #b91c1c;
+  --down-background-color: #fef2f2;
+  --degraded-border-left-color: #c2670e;
+  --up-border-left-color: #15803d;
+  --tag-color: #ffffff;
+  --tag-up-background-color: #15803d;
+  --tag-down-background-color: #b91c1c;
+  --tag-degraded-background-color: #9a4d06;
+  --change-background-color: #ccfbf1;
+  --error-button-border-color: #0f766e;
+  --error-button-background-color: #0f766e;
+  --error-button-color: #ffffff;
+  --link-color: #0f766e;
+}
+
+/* global.css bawaan Upptime dimuat setelah file ini, jadi selektornya dibuat lebih spesifik. */
+html body {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body h1,
+body h2,
+body h3 {
+  font-family: Montserrat, Inter, system-ui, sans-serif;
+  font-weight: 700;
+}
+
+body h3 {
+  opacity: 1;
+}
+
+header a,
+body footer a {
+  color: var(--link-color);
+}
+
+/* !important diperlukan karena gaya bawaan Upptime ada di dalam komponen. */
+body footer {
+  opacity: 1 !important;
+  font-size: 0.875rem;
+}
+
+nav .logo img {
+  height: 2rem !important;
+  border-radius: 0 !important;
+}
+
+/* Pilihan rentang waktu bawaan Upptime disembunyikan dari keyboard. */
+form.f.r > div {
+  position: relative;
+}
+
+form.f.r input {
+  display: block !important;
+  position: absolute;
+  opacity: 0;
+}
+
+form.f.r input:focus-visible + label,
+a:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  nav a {
+    padding: 1rem 0.75rem !important;
+  }
+
+  nav .logo {
+    margin-right: 0.5rem !important;
+  }
+
+  nav .logo div {
+    display: none;
+  }
+
+  body .container {
+    padding: 0 1rem;
+  }
+}
