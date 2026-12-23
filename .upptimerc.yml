@@ -58,10 +58,7 @@ graphBackgroundColor: "rgba(15, 118, 110, 0.15)"
 graphBorderColor: "#0f766e"
 
 status-website:
-  # Setelah DNS status.sakala.dev ada: hapus baseUrl, lalu aktifkan cname.
-  # Urutannya ada di README, bagian "Memasang status.sakala.dev".
-  baseUrl: /sakala-status
-  # cname: status.sakala.dev
+  cname: status.sakala.dev
   name: Status Sakala
   logoUrl: logo.svg
   faviconSvg: favicon.svg
