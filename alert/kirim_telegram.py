@@ -34,13 +34,17 @@ class KirimGagal(Exception):
     """Pesannya aman dicetak: tidak memuat token atau URL."""
 
 
-def minta(url, data=None, headers=None):
+def minta(url, data=None, headers=None, metode=None):
     isi = None if data is None else json.dumps(data).encode()
     permintaan = urllib.request.Request(
-        url, data=isi, headers={"Content-Type": "application/json", **(headers or {})}
+        url,
+        data=isi,
+        headers={"Content-Type": "application/json", **(headers or {})},
+        method=metode,
     )
     with urllib.request.urlopen(permintaan, timeout=15) as jawaban:
-        return json.load(jawaban)
+        teks = jawaban.read()
+        return json.loads(teks) if teks else None
 
 
 class GitHub:
@@ -57,7 +61,15 @@ class GitHub:
         return [i for i in issues if i["user"]["login"] == PEMBUAT and "pull_request" not in i]
 
     def tandai(self, nomor, label):
-        minta(f"{self.akar}/{nomor}/labels", {"labels": [label]}, self.headers)
+        """Dicoba ulang, karena tanpa label ini kabar yang sama terkirim lagi."""
+        for ke in range(1, PERCOBAAN + 1):
+            try:
+                minta(f"{self.akar}/{nomor}/labels", {"labels": [label]}, self.headers)
+                return
+            except OSError:
+                if ke == PERCOBAAN:
+                    raise
+                time.sleep(2**ke)
 
 
 class Telegram:
@@ -151,7 +163,12 @@ def proses(github, telegram, sekarang):
             gagal += 1
             print(f"::error::Issue #{issue['number']} gagal dikirim ke Telegram ({galat})")
             continue
-        github.tandai(issue["number"], label)
+        try:
+            github.tandai(issue["number"], label)
+        except OSError as galat:
+            gagal += 1
+            print(f"::error::Issue #{issue['number']} terkirim, tetapi gagal ditandai ({galat})")
+            continue
         print(f"Issue #{issue['number']}: {label}")
     if not antrean:
         print("Tidak ada kabar baru.")

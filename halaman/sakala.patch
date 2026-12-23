@@ -130,18 +130,25 @@ index f33e0ca..8ccbbc4 100644
                {@html config.i18n.pastIncidentsResolved
                  .replace(
 diff --git a/src/components/Incident.svelte b/src/components/Incident.svelte
-index dc716b2..71a2d8f 100644
+index dc716b2..ecf5b29 100644
 --- a/src/components/Incident.svelte
 +++ b/src/components/Incident.svelte
-@@ -3,6 +3,7 @@
+@@ -1,13 +1,12 @@
+ <script>
+   import Loading from "../components/Loading.svelte";
    import { onMount } from "svelte";
-   import snarkdown from "snarkdown";
+-  import snarkdown from "snarkdown";
    import config from "../data/config.json";
-+  import { insidenResmi, isiKomentar, judulInsiden } from "../utils/sakala";
++  import { insidenResmi, isiKomentar, judulInsiden, komentarResmi } from "../utils/sakala";
    import { cachedResponse, createOctokit, handleError } from "../utils/createOctokit";
  
    export let number;
-@@ -30,8 +31,9 @@
+ 
+-  let md = snarkdown;
+   let loading = true;
+   let loadingIncident = true;
+ 
+@@ -30,8 +29,9 @@
            })
          )
        ).data;
@@ -152,7 +159,7 @@ index dc716b2..71a2d8f 100644
          const summary = incident.body.split("<!--")[1].split("-->")[0];
          const lines = summary
            .split("\n")
-@@ -42,9 +44,14 @@
+@@ -42,9 +42,14 @@
          });
        }
      } catch (error) {
@@ -168,7 +175,16 @@ index dc716b2..71a2d8f 100644
      try {
        comments = (
          await cachedResponse(`issue-comments-${owner}-${repo}-${number}`, () =>
-@@ -70,7 +77,7 @@
+@@ -54,7 +59,7 @@
+             issue_number: number,
+           })
+         )
+-      ).data.reverse();
++      ).data.filter(komentarResmi).reverse();
+     } catch (error) {
+       handleError(error);
+     }
+@@ -70,7 +75,7 @@
    {#if loadingIncident}
      {config.i18n.incidentDetails}
    {:else}
@@ -177,12 +193,12 @@ index dc716b2..71a2d8f 100644
      <span class={`tag ${incident.state}`}>
        {incident.state === "closed"
          ? incident.metadata.start
-@@ -128,7 +135,7 @@
+@@ -128,7 +133,7 @@
      {#each comments as comment}
        <article>
          <p>
 -          {@html md(comment.body)}
-+          {@html md(isiKomentar(comment.body))}
++          {@html isiKomentar(comment.body)}
          </p>
          <div>
            {@html config.i18n.incidentCommentSummary
@@ -219,15 +235,15 @@ index 08d537b..9bafa6b 100644
                {@html config.i18n.pastIncidentsResolved
                  .replace(
 diff --git a/src/components/LiveStatus.svelte b/src/components/LiveStatus.svelte
-index 16eec5d..78f847c 100644
+index 16eec5d..9c02094 100644
 --- a/src/components/LiveStatus.svelte
 +++ b/src/components/LiveStatus.svelte
-@@ -2,29 +2,30 @@
+@@ -2,32 +2,48 @@
    import Loading from "../components/Loading.svelte";
    import { onMount } from "svelte";
    import config from "../data/config.json";
 -  import { createOctokit, handleError } from "../utils/createOctokit";
-+  import { createOctokit, catatGagal } from "../utils/createOctokit";
++  import { cachedResponse, createOctokit, catatGagal } from "../utils/createOctokit";
  
    let loading = true;
    const octokit = createOctokit();
@@ -235,6 +251,7 @@ index 16eec5d..78f847c 100644
    const repo = config.repo;
    let sites = [];
 +  let gagal = false;
++  let terakhir = "";
  
    let { apiBaseUrl, userContentBaseUrl } = config["status-website"] || {};
    if (!apiBaseUrl) apiBaseUrl = "https://api.github.com";
@@ -257,7 +274,24 @@ index 16eec5d..78f847c 100644
      }
      loading = false;
      if (form) form.classList.remove("changed");
-@@ -96,24 +97,15 @@
++    try {
++      const { data } = await cachedResponse(`pantau-${owner}-${repo}`, () =>
++        octokit.actions.listWorkflowRuns({
++          owner,
++          repo,
++          workflow_id: "pantau.yml",
++          status: "success",
++          per_page: 1,
++        })
++      );
++      terakhir = data.workflow_runs[0].updated_at;
++    } catch (error) {
++      catatGagal(error);
++    }
+   });
+ 
+   const changed = () => {
+@@ -96,24 +112,15 @@
  <section class="live-status">
    {#if loading}
      <Loading />
@@ -286,8 +320,13 @@ index 16eec5d..78f847c 100644
          </h4>
          <div>
            {@html config.i18n.overallUptime.split("$UPTIME")[0]}
-@@ -153,18 +145,6 @@
+@@ -151,20 +158,11 @@
+     {/each}
+   {/if}
  </section>
++{#if terakhir}
++  <p>{config.i18n.lastChecked.replace("$DATE", new Date(terakhir).toLocaleString(config.i18n.locale))}</p>
++{/if}
  
  <style>
 -  article.graph {
@@ -535,10 +574,12 @@ index 441d4f6..c7ab014 100644
  };
 diff --git a/src/utils/sakala.js b/src/utils/sakala.js
 new file mode 100644
-index 0000000..86eb621
+index 0000000..daf69ee
 --- /dev/null
 +++ b/src/utils/sakala.js
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,51 @@
++import snarkdown from "snarkdown";
++
 +/**
 + * Judul issue dibuat Upptime dalam bahasa Inggris. Di halaman, tampilkan
 + * padanan Indonesianya. Judul yang ditulis maintainer dibiarkan apa adanya.
@@ -563,15 +604,23 @@ index 0000000..86eb621
 +};
 +
 +/**
-+ * Siapkan komentar untuk snarkdown. Library itu meneruskan HTML mentah,
-+ * jadi tag dimatikan lebih dulu.
++ * Render komentar dengan aman. snarkdown meneruskan HTML mentah dan link
++ * javascript:, jadi tag dimatikan sebelum render dan alamat selain https atau
++ * mailto dibuang sesudahnya.
 + */
 +export const isiKomentar = (body) =>
-+  (body || "")
-+    .trim()
-+    .replace(POLA_PULIH, terjemahkanPulih)
-+    .replace(/&/g, "&amp;")
-+    .replace(/</g, "&lt;");
++  snarkdown(
++    (body || "")
++      .trim()
++      .replace(POLA_PULIH, terjemahkanPulih)
++      .replace(/&/g, "&amp;")
++      .replace(/</g, "&lt;")
++  ).replace(/ (?:href|src)="(?!https:\/\/|mailto:)[^"]*"/gi, "");
++
++/** Komentar bisa masuk sebelum issue dikunci, jadi penulisnya tetap diperiksa. */
++export const komentarResmi = (comment) =>
++  ["OWNER", "MEMBER", "COLLABORATOR"].includes(comment.author_association) ||
++  (comment.user || {}).login === "github-actions[bot]";
 +
 +/**
 + * Repository ini publik, siapa pun bisa membuka issue dan berkomentar.

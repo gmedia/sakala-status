@@ -90,6 +90,7 @@ i18n:
   incidentsUnavailable: >-
     Daftar gangguan sedang tidak bisa dimuat. Lihat langsung di
     <a href="https://github.com/gmedia/sakala-status/issues?q=label%3Astatus">GitHub</a>.
+  lastChecked: "Pemeriksaan terakhir: $DATE"
   statusUnavailable: Status layanan sedang tidak bisa dimuat. Coba lagi beberapa menit lagi.
   incidentReport: "Laporan insiden #$NUMBER →"
   activeIncidentSummary: Mulai $DATE, $POSTS catatan
