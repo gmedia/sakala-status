@@ -9,14 +9,14 @@ halaman="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$1"
 
 git apply "$halaman/sakala.patch"
+cp "$halaman"/assets/* static/
 # Versi paket mengikuti package-lock.json milik Upptime. Script instalasi
 # paket tidak dijalankan.
 npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
 npm run export
 
 hasil=__sapper__/export
-cp "$halaman"/assets/* "$hasil/"
-
-grep -q '<html lang="id-ID"' "$hasil/index.html"
+grep -q '<html lang=id-ID' "$hasil/index.html"
 grep -q 'GMEDIA - PT Media Sarana Data' "$hasil/index.html"
 test -s "$hasil/404.html"
+test -f "$hasil/sakala.css"
