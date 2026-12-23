@@ -32,6 +32,14 @@ sites:
     connectTimeout: 10
     requestTimeout: 15
     maxRetries: 1
+  # Sementara, untuk menguji jalur kabar. Dihapus setelah uji selesai.
+  - name: Uji jalur kabar
+    slug: uji-jalur
+    url: https://raw.githubusercontent.com/gmedia/sakala-status/uji-alert/ada.txt
+    expectedStatusCodes: [200]
+    connectTimeout: 10
+    requestTimeout: 15
+    maxRetries: 1
   # Proyek kenari belum ada. Langkah mengaktifkannya ada di README,
   # bagian "Proyek kenari".
   # - name: Proyek di Sakala
