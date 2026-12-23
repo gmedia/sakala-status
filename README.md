@@ -19,7 +19,9 @@ Sakala dikelola GMEDIA - PT Media Sarana Data.
 | `halaman.yml` | Saat konfigurasi atau tampilan ubah  | Membangun dan menerbitkan halaman status           |
 | `ci.yml`      | Saat script alert atau workflow ubah | Menguji script Telegram                            |
 
-GitHub sering menunda jadwal, kadang sampai puluhan menit. Karena itu repository ini berperan sebagai pengawas dari luar, bukan alert tercepat.
+Jadwal 5 menit itu permintaan, bukan jaminan. Pada 23 Desember 2026, 11 dari 14 repository Upptime lain yang kami ukur hanya diperiksa sekitar tiap 6,7 jam (median), dan jeda terpanjangnya sekitar 26 jam. Selama hanya mengandalkan jadwal GitHub, jangan menganggap repository ini sebagai alert cepat.
+
+Supaya benar-benar tiap 5 menit, `pantau.yml` perlu dipicu dari luar lewat `workflow_dispatch`, dari tempat yang tidak ikut mati bersama server Sakala, misalnya Cloudflare Workers Cron. Pemicunya butuh fine-grained token yang hanya berlaku untuk repository ini dengan izin Actions: read and write. Pemicu ini belum dipasang.
 
 Pemeriksaan tidak membangunkan proyek pengguna yang sedang tidur. Yang diperiksa hanya layanan Sakala sendiri.
 
@@ -67,7 +69,7 @@ Tutup issue itu setelah selesai. Insiden yang dibuka manual tidak dikirim ke Tel
 3. Tulis satu komentar di issue insiden: apa yang terdampak dan kapan kabar berikutnya. Jangan menulis alamat server, nama pengguna, atau isi log.
 4. Setelah pulih, issue tertutup sendiri dan pesan pulih menyusul. Tulis penyebabnya sebagai komentar.
 
-Kalau topik Telegram sepi tetapi layanan jelas mati, buka [run terakhir workflow Pantau](https://github.com/gmedia/sakala-status/actions/workflows/pantau.yml). Jadwal GitHub bisa tertunda, atau pengirimannya gagal. Kabar yang gagal terkirim dicoba lagi di run berikutnya.
+Kalau topik Telegram sepi tetapi layanan jelas mati, buka [run terakhir workflow Pantau](https://github.com/gmedia/sakala-status/actions/workflows/pantau.yml). Jadwal GitHub bisa tertunda berjam-jam, atau pengirimannya gagal. Pemeriksaan bisa dijalankan sekarang juga dengan `gh workflow run pantau.yml --repo gmedia/sakala-status`. Kabar yang gagal terkirim dicoba lagi di run berikutnya.
 
 ## Menambah pemantau
 

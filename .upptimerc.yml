@@ -74,8 +74,9 @@ status-website:
   introTitle: Status layanan Sakala
   introMessage: >-
     Halaman ini berjalan di GitHub, terpisah dari server Sakala. Layanan
-    diperiksa otomatis dengan jadwal tiap 5 menit, tetapi GitHub kadang
-    menundanya. Saat ada gangguan, perkembangannya ditulis di
+    diperiksa otomatis, tetapi jeda antar pemeriksaan mengikuti antrean GitHub
+    dan bisa beberapa jam. Waktu pemeriksaan terakhir ada di bawah daftar
+    layanan. Saat ada gangguan, perkembangannya ditulis di
     [catatan insiden](https://github.com/gmedia/sakala-status/issues?q=label%3Astatus).
   navbar:
     - title: Sakala
