@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -11,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-SCRIPT = Path(__file__).with_name("kirim_telegram.py")
+FOLDER = Path(__file__).parent
 TOKEN = "123456:" + "contoh-token-palsu-untuk-pengujian"
 
 
@@ -29,6 +30,7 @@ def issue(nomor, judul="🛑 Console is down", label=(), tutup=None, pembuat="gi
         "created_at": mulai.strftime(bentuk),
         "closed_at": tutup.strftime(bentuk) if tutup else None,
         "state": "closed" if tutup else "open",
+        "locked": False,
     }
 
 
@@ -40,8 +42,28 @@ class Tiruan(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        keadaan = parse_qs(urlparse(self.path).query)["state"][0]
-        self.balas(200, [i for i in self.server.issues if i["state"] == keadaan])
+        kueri = parse_qs(urlparse(self.path).query)
+        cocok = [
+            i
+            for i in self.server.issues
+            if i["state"] == kueri["state"][0]
+            and kueri["labels"][0] in {label["name"] for label in i["labels"]}
+        ]
+        self.balas(200, cocok)
+
+    def do_PUT(self):
+        nomor = int(self.path.split("/")[-2])
+        self.server.dikunci.append(nomor)
+        next(i for i in self.server.issues if i["number"] == nomor)["locked"] = True
+        self.send_response(204)
+        self.end_headers()
+
+    def do_PATCH(self):
+        isi = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        nomor = int(self.path.split("/")[-1])
+        target = next(i for i in self.server.issues if i["number"] == nomor)
+        target.update(isi, closed_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        self.balas(200, target)
 
     def do_POST(self):
         isi = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -54,6 +76,12 @@ class Tiruan(BaseHTTPRequestHandler):
                     return self.balas(kode, {"ok": False, "description": "ditolak"})
             self.server.terkirim.append(isi)
             return self.balas(200, {"ok": True})
+        if self.path.endswith("/issues"):
+            baru = issue(90 + len(self.server.issues), isi["title"], isi["labels"][1:])
+            self.server.issues.append(baru)
+            return self.balas(201, baru)
+        if self.server.kode_label and self.server.kode_label.pop(0) != 200:
+            return self.balas(502, {})
         nomor = int(self.path.split("/")[-2])
         target = next(i for i in self.server.issues if i["number"] == nomor)
         target["labels"] += [{"name": n} for n in isi["labels"]]
@@ -68,14 +96,16 @@ class UjiKirim(unittest.TestCase):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Tiruan)
         self.server.issues, self.server.terkirim, self.server.kode_telegram = [], [], []
         self.server.jalur, self.server.percobaan = [], 0
+        self.server.kode_label, self.server.dikunci = [], []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 
-    def jalankan(self, token=TOKEN, **env):
+    def jalankan(self, token=TOKEN, script="kirim_telegram.py", cwd=None, **env):
         alamat = f"http://127.0.0.1:{self.server.server_port}"
         hasil = subprocess.run(
-            [sys.executable, str(SCRIPT)],
+            [sys.executable, str(FOLDER / script)],
+            cwd=cwd,
             env={
                 "PATH": os.environ["PATH"],
                 "PYTHONIOENCODING": "utf-8",
@@ -163,6 +193,62 @@ class UjiKirim(unittest.TestCase):
     def test_pesan_uji(self):
         self.assertEqual(self.jalankan(KIRIM_UJI="true")[0], 0)
         self.assertIn("Uji jalur", self.server.terkirim[0]["text"])
+
+
+    def test_gagal_menandai_tidak_menahan_antrean(self):
+        self.server.issues = [issue(1), issue(2, judul="🛑 API is down")]
+        self.server.kode_label = [502, 502, 502]
+        kode, keluaran = self.jalankan()
+        self.assertEqual(kode, 1)
+        self.assertIn("Issue #1 terkirim, tetapi gagal ditandai", keluaran)
+        self.assertEqual(len(self.server.terkirim), 2)
+
+    def selaraskan(self, status):
+        with tempfile.TemporaryDirectory() as akar:
+            history = Path(akar, "history")
+            history.mkdir()
+            (history / "summary.json").write_text(json.dumps([{"slug": "console", "name": "Console"}]))
+            (history / "console.yml").write_text(f"url: https://x\nstatus: {status}\ncode: 0\n")
+            (history / "lama.yml").write_text("status: down\n")
+            kode, keluaran = self.jalankan(script="selaraskan_issue.py", cwd=akar)
+        self.assertEqual(kode, 0, keluaran)
+
+    def pemeliharaan(self, mulai, selesai):
+        sekarang = datetime.now(timezone.utc)
+        jam = lambda selisih: (sekarang + timedelta(hours=selisih)).isoformat()  # noqa: E731
+        catatan = issue(1, judul="Pemeliharaan", pembuat="orang-lain")
+        catatan["labels"] = [{"name": "maintenance"}]
+        catatan["body"] = f"<!--\nstart: {jam(mulai)}\nend: {jam(selesai)}\nexpectedDown: api, console\n-->"
+        return catatan
+
+    def test_issue_yang_hilang_dibuka_sekali_lalu_dikabarkan(self):
+        self.selaraskan("down")
+        self.selaraskan("down")
+        self.assertEqual(len(self.server.issues), 1)
+        self.assertEqual(self.server.dikunci, [90])
+        self.jalankan()
+        self.assertIn("<b>Console</b> tidak bisa diakses", self.server.terkirim[0]["text"])
+
+    def test_issue_yang_belum_terkunci_dikunci(self):
+        self.server.issues = [issue(1, label=["console"])]
+        self.selaraskan("down")
+        self.selaraskan("down")
+        self.assertEqual(self.server.dikunci, [1])
+
+    def test_pemeliharaan_aktif_tidak_membuka_issue(self):
+        self.server.issues = [self.pemeliharaan(-1, 1)]
+        self.selaraskan("down")
+        self.assertEqual(len(self.server.issues), 1)
+
+    def test_masih_mati_setelah_pemeliharaan_membuka_issue(self):
+        self.server.issues = [self.pemeliharaan(-2, -1)]
+        self.selaraskan("down")
+        self.assertEqual(len(self.server.issues), 2)
+
+    def test_issue_tertinggal_ditutup_setelah_pulih(self):
+        self.server.issues = [issue(1, label=["console"]), issue(2, label=["api"])]
+        self.selaraskan("up")
+        self.assertEqual([i["state"] for i in self.server.issues], ["closed", "open"])
 
 
 if __name__ == "__main__":

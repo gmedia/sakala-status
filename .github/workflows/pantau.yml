@@ -37,6 +37,11 @@ jobs:
           command: update
         env:
           GH_PAT: ${{ github.token }}
+      - name: Samakan issue dengan status terakhir
+        if: "!cancelled()"
+        run: python3 alert/selaraskan_issue.py
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # Job terpisah, supaya token bot tidak pernah ada di mesin yang menjalankan
   # kode pihak ketiga.
@@ -59,7 +64,7 @@ jobs:
       # mengubah file workflow. Checksum ini menahan script yang diubah lewat
       # jalur itu sebelum sempat membaca token bot.
       - name: Cocokkan checksum script
-        run: echo "2cd4da199ece380c6fc812a495f224db16955c0625a4cf0d19d187ae71be8f81  alert/kirim_telegram.py" | sha256sum --check --strict
+        run: echo "2670eec762b6089c3b23ac8d854485e4fea0230d45496899746a7d4a80254030  alert/kirim_telegram.py" | sha256sum --check --strict
       - name: Kirim kabar
         run: python3 -I alert/kirim_telegram.py
         env:

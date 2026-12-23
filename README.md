@@ -41,9 +41,9 @@ gh issue comment "$nomor" --repo gmedia/sakala-status \
   --body "Console dan API tidak bisa dibuka selama pemeliharaan. Proyek yang sudah berjalan tidak terpengaruh."
 ```
 
-Penjelasan ditulis sebagai komentar karena halaman status tidak menampilkan isi issue. Komentar juga hanya tampil kalau issue sudah dikunci, supaya orang luar tidak bisa menulis di halaman status.
+Penjelasan ditulis sebagai komentar karena halaman status tidak menampilkan isi issue. Komentar hanya tampil kalau issue sudah dikunci dan penulisnya pengelola repository, supaya orang luar tidak bisa menulis di halaman status.
 
-Setelah waktu `end` lewat, issue ditutup otomatis. Kalau pemeliharaan molor, ubah `end` **sebelum** waktunya lewat. Layanan yang sudah tercatat mati selama pemeliharaan tidak memicu alert baru setelah pemeliharaan selesai.
+Setelah waktu `end` lewat, issue ditutup otomatis. Kalau pemeliharaan molor, ubah `end` sebelum waktunya lewat. Layanan yang masih mati setelah `end` dicatat sebagai gangguan dan dikabarkan ke Telegram.
 
 ## Mengumumkan insiden
 
@@ -119,10 +119,11 @@ Untuk menguji jalur penuh, tambahkan pemantau sementara ke alamat staging, matik
 
 Lakukan berurutan. Kalau domain diaktifkan sebelum record DNS ada, alamat github.io ikut tidak bisa dibuka.
 
-1. Pasang record DNS: `status`, jenis `CNAME`, isi `gmedia.github.io`, tanpa proxy Cloudflare.
-2. Segera isi domainnya: `gh api -X PUT repos/gmedia/sakala-status/pages -f cname=status.sakala.dev`.
-3. Di `.upptimerc.yml`, hapus `baseUrl` dan aktifkan `cname`. Perbarui juga alamat di README ini.
-4. Setelah sertifikat terbit: `gh api -X PUT repos/gmedia/sakala-status/pages -F https_enforced=true`.
+1. Kalau bisa, minta owner organisasi memverifikasi `sakala.dev` di pengaturan Pages milik organisasi. Tanpa itu, ada celah singkat di antara langkah 2 dan 3 saat pengguna GitHub lain bisa mengklaim nama tersebut.
+2. Pasang record DNS: `status`, jenis `CNAME`, isi `gmedia.github.io`, tanpa proxy Cloudflare.
+3. Segera isi domainnya: `gh api -X PUT repos/gmedia/sakala-status/pages -f cname=status.sakala.dev`.
+4. Di `.upptimerc.yml`, hapus `baseUrl` dan aktifkan `cname`. Perbarui juga alamat di README ini.
+5. Setelah sertifikat terbit: `gh api -X PUT repos/gmedia/sakala-status/pages -F https_enforced=true`.
 
 ## Perawatan
 
