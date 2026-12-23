@@ -413,6 +413,58 @@ index 97ee5bc..9a8aac8 100644
        </span>
      </h1>
      <dl>
+diff --git a/src/routes/_error.svelte b/src/routes/_error.svelte
+index c197822..c3f8339 100644
+--- a/src/routes/_error.svelte
++++ b/src/routes/_error.svelte
+@@ -1,41 +1,15 @@
+ <script>
+-  export let status;
+-  export let error;
++  import config from "../data/config.json";
+ 
+-  const dev = process.env.NODE_ENV === "development";
++  export let status;
+ </script>
+ 
+-<style>
+-  h1,
+-  p {
+-    margin: 0 auto;
+-  }
+-
+-  h1 {
+-    font-size: 2.8em;
+-    font-weight: 700;
+-    margin: 0 0 0.5em 0;
+-  }
+-
+-  p {
+-    margin: 1em auto;
+-  }
+-
+-  @media (min-width: 480px) {
+-    h1 {
+-      font-size: 4em;
+-    }
+-  }
+-</style>
+-
+ <svelte:head>
+-  <title>{status}</title>
++  <title>{config.i18n.errorTitle}</title>
+ </svelte:head>
+ 
+-<h1>{status}</h1>
++<h1>{config.i18n.errorTitle}</h1>
+ 
+-<p>{error.message}</p>
++<p>{config.i18n.errorReload.replace("$STATUS", status)}</p>
+ 
+-{#if dev && error.stack}
+-  <pre>{error.stack}</pre>
+-{/if}
++<p><a href={config.path}>{config.i18n.errorHome}</a></p>
 diff --git a/src/routes/error.svelte b/src/routes/error.svelte
 index 942de84..0ba3862 100644
 --- a/src/routes/error.svelte
@@ -574,7 +626,7 @@ index 441d4f6..c7ab014 100644
  };
 diff --git a/src/utils/sakala.js b/src/utils/sakala.js
 new file mode 100644
-index 0000000..daf69ee
+index 0000000..ba1fd9b
 --- /dev/null
 +++ b/src/utils/sakala.js
 @@ -0,0 +1,51 @@
@@ -593,14 +645,14 @@ index 0000000..daf69ee
 +    .trim();
 +
 +/** Komentar penutup otomatis dari Upptime, contoh: "**Resolved:** X is back up in ... after 5 minutes." */
-+const POLA_PULIH = /^\*\*Resolved:\*\* (.+) (?:is back up|performance has improved) in (\S+) after (.*)\.$/;
++const POLA_PULIH = /^\*\*Resolved:\*\* (.+) (?:is back up|performance has improved) in (\[[^\]]+\]\([^)]+\)) after (.*)\.$/;
 +
 +const terjemahkanPulih = (_, nama, commit, durasi) => {
 +  const lama = durasi
 +    .replace(/days?/, "hari")
 +    .replace(/hours?/, "jam")
 +    .replace(/minutes?/, "menit");
-+  return `**Selesai:** ${nama} pulih di ${commit}${lama ? ` setelah ${lama}` : ""}.`;
++  return `**Selesai:** ${nama} pulih di ${commit.replace(/\s/g, "")}${lama ? ` setelah ${lama}` : ""}.`;
 +};
 +
 +/**
