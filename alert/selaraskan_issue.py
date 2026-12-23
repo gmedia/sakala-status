@@ -73,11 +73,13 @@ def selaraskan(github, folder, sekarang):
                 },
                 github.headers,
             )
-            minta(f"{github.akar}/{issue['number']}/lock", {}, github.headers, "PUT")
+            cocok = [issue]
             print(f"::warning::{nama}: issue #{issue['number']} dibuka menyusul.")
-        elif status == "up":
-            for issue in cocok:
-                alamat = f"{github.akar}/{issue['number']}"
+        for issue in cocok:
+            alamat = f"{github.akar}/{issue['number']}"
+            if not issue["locked"]:
+                minta(f"{alamat}/lock", {}, github.headers, "PUT")
+            if status == "up":
                 minta(alamat, {"state": "closed"}, github.headers, "PATCH")
                 print(f"::warning::{nama}: issue #{issue['number']} ditutup menyusul.")
 

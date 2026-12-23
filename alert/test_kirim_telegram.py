@@ -30,6 +30,7 @@ def issue(nomor, judul="🛑 Console is down", label=(), tutup=None, pembuat="gi
         "created_at": mulai.strftime(bentuk),
         "closed_at": tutup.strftime(bentuk) if tutup else None,
         "state": "closed" if tutup else "open",
+        "locked": False,
     }
 
 
@@ -51,7 +52,9 @@ class Tiruan(BaseHTTPRequestHandler):
         self.balas(200, cocok)
 
     def do_PUT(self):
-        self.server.dikunci.append(int(self.path.split("/")[-2]))
+        nomor = int(self.path.split("/")[-2])
+        self.server.dikunci.append(nomor)
+        next(i for i in self.server.issues if i["number"] == nomor)["locked"] = True
         self.send_response(204)
         self.end_headers()
 
@@ -225,6 +228,12 @@ class UjiKirim(unittest.TestCase):
         self.assertEqual(self.server.dikunci, [90])
         self.jalankan()
         self.assertIn("<b>Console</b> tidak bisa diakses", self.server.terkirim[0]["text"])
+
+    def test_issue_yang_belum_terkunci_dikunci(self):
+        self.server.issues = [issue(1, label=["console"])]
+        self.selaraskan("down")
+        self.selaraskan("down")
+        self.assertEqual(self.server.dikunci, [1])
 
     def test_pemeliharaan_aktif_tidak_membuka_issue(self):
         self.server.issues = [self.pemeliharaan(-1, 1)]
